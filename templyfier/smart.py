@@ -3,6 +3,7 @@ from __future__ import annotations
 from copy import copy
 from collections import Counter
 from dataclasses import asdict, dataclass, replace
+from hashlib import sha256
 from io import BytesIO
 import json
 from pathlib import Path
@@ -127,6 +128,7 @@ class SmartInputInfo:
     comparison_codes: tuple[str, ...] = ()
     split_detection: str = "High confidence"
     product_keys: tuple[str, ...] = ()
+    result_signature: str = ""
 
 
 def _paired_positions(
@@ -268,6 +270,17 @@ def audit_input_plan(
             indexes = [index for index, value in enumerate(names) if _normal(value) == _normal(split)]
             for benchmark_key in benchmark_keys:
                 matches = [index for index in indexes if benchmark_key in inputs[index].comparison_codes]
+                seen_signatures = {}
+                distinct_matches = []
+                for index in matches:
+                    item = inputs[index]
+                    signature = item.result_signature
+                    if signature and seen_signatures.get(signature, item.filename) != item.filename:
+                        continue
+                    if signature:
+                        seen_signatures[signature] = item.filename
+                    distinct_matches.append(index)
+                matches = distinct_matches
                 if len(matches) == 1:
                     status = "Ready"
                     export_name = inputs[matches[0]].filename
@@ -714,6 +727,25 @@ def _stage_identity(value) -> str:
     """Return the semantic stage used by duplicate and mapping safeguards."""
     stage = _normal(value)
     return "wet" if stage == "damp wet" else stage
+
+
+def _unfiltered_result_signature(sheet) -> str:
+    """Identify identical full-sample tables across separate exports."""
+    if _has_split_filter(sheet) or sheet.conditional_formatting:
+        return ""
+    digest = sha256(sheet.parent.loaded_theme or b"")
+    styles = {}
+    for row in sheet.iter_rows():
+        for cell in row:
+            if cell.style_id not in styles:
+                styles[cell.style_id] = repr(tuple(
+                    copy(getattr(cell, attr))
+                    for attr in ("font", "fill", "border", "alignment")
+                )) + cell.number_format
+            digest.update(repr((cell.value, cell.data_type, styles[cell.style_id])).encode("utf-8"))
+            digest.update(b"\x00")
+        digest.update(b"\x01")
+    return digest.hexdigest()
 
 
 def _embedded_data_sheets(workbook):
@@ -1911,6 +1943,7 @@ def inspect_smart_package(raw_files: Sequence[tuple[str, object]]) -> SmartPacka
                     comparison_codes=_comparison_codes(split_sheet, split_layout),
                     product_keys=_product_keys(split_sheet, split_layout),
                     split_detection=split_detection,
+                    result_signature=_unfiltered_result_signature(split_sheet) if len(raw_files) > 1 else "",
                 )
             )
     if (
@@ -3960,6 +3993,20 @@ def build_smart_toplines(
             ]
     else:
         raise TemplyfierError("Le nombre de noms de splits est incorrect.")
+
+    if len(raw_files) > 1 and benchmark_sheet_mode in {"auto_exports", "automatic_exports", "auto"}:
+        retained = []
+        seen_signatures = {}
+        for index, (file_index, _, sheet) in enumerate(virtual_inputs):
+            signature = _unfiltered_result_signature(sheet)
+            key = (_normal(output_split_names[index]), signature)
+            if signature and seen_signatures.get(key, file_index) != file_index:
+                continue
+            if signature:
+                seen_signatures[key] = file_index
+            retained.append(index)
+        virtual_inputs = [virtual_inputs[index] for index in retained]
+        output_split_names = [output_split_names[index] for index in retained]
 
     # Consolidated workbooks can contain several stage sheets carrying the
     # same consumer split (often TOTAL). They are distinct readings and must
