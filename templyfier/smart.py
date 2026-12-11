@@ -287,7 +287,33 @@ def audit_input_plan(
                 elif not matches:
                     status = "Missing source"
                     export_name = "-"
-                    blockers.append(f"Missing source: {split} vs {benchmark_key}.")
+                    available_codes = {
+                        code for index in indexes for code in inputs[index].comparison_codes
+                    }
+                    filtered_indexes = [
+                        index for index, name in enumerate(names)
+                        if _normal(name) not in {"total", "total sample"}
+                    ]
+                    complete_filtered_splits = bool(filtered_indexes) and all(
+                        key in {
+                            code
+                            for other in filtered_indexes
+                            if _normal(names[other]) == _normal(names[index])
+                            for code in inputs[other].comparison_codes
+                        }
+                        for index in filtered_indexes for key in benchmark_keys
+                    )
+                    if (
+                        _normal(split) in {"total", "total sample"}
+                        and any(key in available_codes for key in benchmark_keys)
+                        and complete_filtered_splits
+                    ):
+                        warnings.append(
+                            f"No total-sample results supplied for {benchmark_key}. "
+                            "This benchmark will only appear in the supplied splits."
+                        )
+                    else:
+                        blockers.append(f"Missing source: {split} vs {benchmark_key}.")
                 else:
                     stages = [_stage_identity(inputs[index].stage) for index in matches]
                     complementary_stages = (
@@ -4023,6 +4049,19 @@ def build_smart_toplines(
                 if _normal(name) == split_key
             ]
             stages = [_stage_identity(_stage_name(virtual_inputs[index][2])) for index in indexes]
+            distinct_files = len({virtual_inputs[index][0] for index in indexes}) == len(indexes)
+            if distinct_files and _normal(benchmark_sheet_mode).replace("_", " ") in {
+                "auto exports", "automatic exports", "auto"
+            }:
+                comparison_sets = []
+                for index in indexes:
+                    source_sheet = virtual_inputs[index][2]
+                    source_layout = _active_layout(source_sheet, detect_layout(source_sheet))
+                    comparison_sets.append(set(_comparison_codes(source_sheet, source_layout)))
+                if all(comparison_sets) and len(set.union(*comparison_sets)) == sum(map(len, comparison_sets)):
+                    complementary_split_names.add(split_key)
+                    continue
+
             if (
                 all(stage not in {"", "none", "not specified", "non precise"} for stage in stages)
                 and len(set(stages)) == len(stages)
