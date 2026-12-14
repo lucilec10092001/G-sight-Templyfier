@@ -1,6 +1,45 @@
-# G-Sight Templyfier v105
+# G-Sight Templyfier
 
 Templyfier turns G-Sight DataViz outputs into editable Excel toplines for consumer research studies. The interface is in English and the question detection supports English and French source wording. No consumer files or credentials are included in this repository.
+
+## Internal server handoff
+
+The deployment entry point is `app.py`. Check out the reviewed commit of this
+repository into a release directory and run the commands below from its root.
+Keep the repository directory structure, including the `templyfier/` package
+and the application modules alongside `app.py`.
+
+**Linux**
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+# After completing the server configuration below:
+sh launch_server.sh
+```
+
+**Windows (PowerShell)**
+
+```powershell
+python -m venv .venv
+& .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+# After completing the server configuration below:
+.\launch_server.bat
+```
+
+GitHub Actions uses Python 3.11. The launchers enable server mode and require
+`TEMPLYFIER_DATA_DIR`. Before starting, follow the
+[internal server deployment guide](SERVER_DEPLOYMENT.md) to configure OIDC,
+the user allowlist, a durable local data directory, and the HTTPS reverse proxy.
+Configure Streamlit's auth secrets through IT's secret management. Keep actual
+credentials, databases, and study exports outside version control.
+
+Run `python -m unittest discover -v` using the virtual environment before
+handoff. Record the deployed Git commit, then validate SSO and an approved
+test export on the target server. The deployment guide also covers backup,
+restore, and upgrades.
+
+## CMI user guide
 
 ## Everyday workflow
 
@@ -61,7 +100,7 @@ French and English wording is supported for common Standard, Strength/JAR, CATA,
 
 Run `install_and_launch.bat` for the first installation, then `launch_templyfier.bat` for later sessions. Python must already be installed. Dependencies are pinned in `requirements.txt`.
 
-For an internal server deployment, follow `SERVER_DEPLOYMENT.md`. The current public Streamlit release processes the current session only: drafts, persistent profiles and client memory are not shown.
+For an internal server deployment, follow the [server handoff instructions](#internal-server-handoff). The current public Streamlit release processes the current session only: drafts, persistent profiles and client memory are not shown.
 
 ## Validation
 
