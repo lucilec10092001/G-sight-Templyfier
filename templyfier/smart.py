@@ -2018,7 +2018,9 @@ def inspect_smart_package(raw_files: Sequence[tuple[str, object]]) -> SmartPacka
             for candidate in candidates
         ]
     source_sheet = ""
-    for candidate, input_info in question_candidates:
+    # Use the reference export first. Other exports can add questions that
+    # were not asked in that reference.
+    for candidate, input_info in sorted(question_candidates, key=lambda pair: pair[0][1] != filename):
         _, item_filename, item_source, _, _, _, _, _, _ = candidate
         item_workbook = _workbook(item_source)
         # A single consolidated G-Sight workbook may contain one valid result
@@ -2040,7 +2042,7 @@ def inspect_smart_package(raw_files: Sequence[tuple[str, object]]) -> SmartPacka
                     and not isinstance(item_sheet.cell(source_row,col).value,bool) for col in item_layout.product_cols)
                 if qid and metric and has_value:
                     indexed_metrics.setdefault(qid.casefold(),{})[_metric_key(metric)]=metric
-            for proposal in item_questions:
+            for proposal in sorted(item_questions, key=lambda item: item.first_row):
                 key = proposal.question_id.casefold()
                 if key not in indexed_metrics:
                     continue
@@ -2071,32 +2073,18 @@ def inspect_smart_package(raw_files: Sequence[tuple[str, object]]) -> SmartPacka
                     )
 
     prepared_questions = []
-    for key, proposal in merged_questions.items():
+    for source_order, (key, proposal) in enumerate(merged_questions.items()):
         presence=metric_availability.get(key,{})
         proposal=replace(proposal,metric_availability=tuple(
             (metric,tuple(item.filename for item in inputs if item.filename in presence.get(_metric_key(metric),set())))
             for metric in proposal.metrics
         ))
         prepared_questions.append((
-            _study_question_priority(
-                study_format,
-                proposal.question_id,
-                proposal.display_label,
-                proposal.section,
-                proposal.first_row,
-                unique_stages,
-            ),
+            source_order,
             proposal,
             tuple(sorted(availability.get(key, ()), key=_normal)),
         ))
-    # Several split exports can introduce different questions on the exact same
-    # source row and with the same CMI priority. Never let Python fall through
-    # to comparing QuestionProposal objects, which are intentionally not
-    # orderable; use the stable question identifier as the tie-breaker.
-    sorted_questions = sorted(
-        prepared_questions,
-        key=lambda item: (item[0], _normal(item[1].question_id)),
-    )
+    sorted_questions = prepared_questions
     result_split_names = tuple(dict.fromkeys(item.split_name for item in inputs if item.role == "Résultats"))
     summary_candidates = sorted(
         (
