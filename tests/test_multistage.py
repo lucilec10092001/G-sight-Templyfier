@@ -44,6 +44,43 @@ def _multistage_export() -> bytes:
 
 
 class MultiStageTests(unittest.TestCase):
+    def test_source_order_and_manual_override_reach_excel(self):
+        source = load_workbook(BytesIO(_multistage_export()))
+        source.remove(source.worksheets[1])
+        sheet = source.active
+        sheet["A1"] = "Stage: WET"
+        for row in range(6, 10):
+            sheet.cell(row, 1, "Q-20-WET-Friendly fragrance")
+        sheet.append(["Q-02-WET-Overall fragrance liking", "Mean", 4.0, 4.5])
+        buffer = BytesIO()
+        source.save(buffer)
+        files = [("DataViz_CLT.xlsx", buffer.getvalue())]
+        questions = inspect_smart_package(files).questions
+        self.assertEqual([q.question_id for q in questions], [
+            "Q-20-WET-Friendly fragrance",
+            "Q-02-WET-Overall fragrance liking",
+        ])
+        rows = [proposal_to_row(question) for question in questions]
+
+        def exported_labels():
+            output, _ = build_smart_toplines(
+                files, rows, split_names=["TOTAL"], benchmark_positions=(0,),
+                standard_metrics=("Mean", "Top Box", "Top 2 Boxes", "Bottom 2 Boxes"),
+                include_sections=False, include_screeners=False,
+            )
+            sheet = load_workbook(BytesIO(output)).active
+            return [str(cell.value).lower() for cell in sheet["A"]]
+
+        def positions(labels):
+            return tuple(next(i for i, label in enumerate(labels) if title in label)
+                         for title in ("friendly fragrance", "overall fragrance liking"))
+
+        first, second = positions(exported_labels())
+        self.assertLess(first, second)
+        rows[0]["Order"], rows[1]["Order"] = rows[1]["Order"], rows[0]["Order"]
+        first, second = positions(exported_labels())
+        self.assertGreater(first, second)
+
     def test_consolidated_hut_stage_sheets_get_unique_output_names(self):
         workbook = load_workbook(BytesIO(_multistage_export()))
         for sheet in workbook.worksheets:
