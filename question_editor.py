@@ -524,7 +524,7 @@ def render_question_editor(frame, proposals, key, memory=None, protected_ids=(),
             "Drag a section or family header to move its visible block, "
             "or select individual questions to move them. Changes apply only after **Save order**."
         )
-        structured_rows = rows
+        structured_rows = sorted(rows, key=lambda row: int(row["Order"]))
         order_result = question_order(structured_rows, revision, f"order_{key}")
         event = order_result.reordered
         if event and event.get("revision") == revision:
@@ -563,7 +563,7 @@ def render_optional_question_tools(key, memory=None, protected_ids=(), project_k
         render_group_assistant(rows, key, revision, commit, ignored_by_memory=ignored_by_memory,
                                stage_names=stage_order)
     if include_reorder:
-        structured_rows = rows
+        structured_rows = sorted(rows, key=lambda row: int(row["Order"]))
         result = question_order(structured_rows, revision, f"order_optional_{key}")
         event = result.reordered
         if event and event.get("revision") == revision and event["ids"] != [row["Question ID"] for row in structured_rows]:
