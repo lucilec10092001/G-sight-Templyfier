@@ -471,7 +471,18 @@ def parse_cmr_products(source) -> tuple[CmrProduct, ...]:
                 break
         if header_row is None:
             continue
-        for row in range(header_row + 1, sheet.max_row + 1):
+        end_row = sheet.max_row + 1
+        last_blank = None
+        for row in range(header_row + 1, end_row):
+            cells = [_text(cell.value) for cell in sheet[row]]
+            if not any(cells):
+                last_blank = row
+            if any(_cmr_header_key(value) in {"cmr code", "cmr codes"} for value in cells):
+                # The next table may use the same codes for formulation details
+                # with a different column layout.
+                end_row = last_blank or row
+                break
+        for row in range(header_row + 1, end_row):
             values = {
                 field: _text(sheet.cell(row, col).value)
                 for field, col in header_map.items()
