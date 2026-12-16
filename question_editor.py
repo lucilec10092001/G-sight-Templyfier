@@ -521,17 +521,17 @@ def render_question_editor(frame, proposals, key, memory=None, protected_ids=(),
 
     with st.expander("Change question order - optional", expanded=False):
         st.caption(
-            "Sections and item families are shown as complete blocks. Drag a block header to move it, "
-            "or select questions to reorder them inside their block. Changes apply only after **Save order**."
+            "Drag a section or family header to move its visible block, "
+            "or select individual questions to move them. Changes apply only after **Save order**."
         )
-        structured_rows = _questions_in_section_blocks(rows)
+        structured_rows = rows
         order_result = question_order(structured_rows, revision, f"order_{key}")
         event = order_result.reordered
         if event and event.get("revision") == revision:
             try:
                 if event["ids"] != [row["Question ID"] for row in structured_rows]:
-                    ordered = _questions_in_section_blocks(reorder_rows(rows, event["ids"]))
-                    if commit(ordered, "Question order updated; sections and item families kept together."):
+                    ordered = reorder_rows(rows, event["ids"])
+                    if commit(ordered, "Question order saved."):
                         st.rerun()
             except (ValueError, KeyError, TypeError) as exc:
                 st.error(f"Move not applied: {exc}")
@@ -563,13 +563,13 @@ def render_optional_question_tools(key, memory=None, protected_ids=(), project_k
         render_group_assistant(rows, key, revision, commit, ignored_by_memory=ignored_by_memory,
                                stage_names=stage_order)
     if include_reorder:
-        structured_rows = _questions_in_section_blocks(rows)
+        structured_rows = rows
         result = question_order(structured_rows, revision, f"order_optional_{key}")
         event = result.reordered
         if event and event.get("revision") == revision and event["ids"] != [row["Question ID"] for row in structured_rows]:
             commit(
-                _questions_in_section_blocks(reorder_rows(rows, event["ids"])),
-                "Question order updated; sections and item families kept together.",
+                reorder_rows(rows, event["ids"]),
+                "Question order saved.",
             )
     return pd.DataFrame(export_rows(model["rows"]))
 
