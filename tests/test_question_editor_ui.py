@@ -5,7 +5,7 @@ import pandas as pd
 
 from question_editor import (
     QUESTION_TABLE_COLUMNS, _apply_group_wide_table_edits, _apply_selected_metrics,
-    _apply_table_metric_edit, _question_table_frame,
+    _apply_table_metric_edit, _normalize_question_table_frame, _question_table_frame,
     _selected_cell_changes, render_question_editor,
 )
 from .test_client_memory import row
@@ -41,6 +41,28 @@ class QuestionEditorUiTests(unittest.TestCase):
         }
 
         self.assertEqual(_question_table_frame([record]).to_dict("records"), [record])
+
+    def test_editor_result_without_columns_restores_original_schema_and_values(self):
+        original = _question_table_frame([{
+            "Keep": True,
+            "Edit together": False,
+            "Question type": "Standard",
+            "Metrics shown in Excel": ["Mean"],
+            "G-Sight question": "Q-1",
+            "Variable / item": "Overall liking",
+            "Group": "",
+            "Section": "",
+            "Stage": "Unassigned",
+            "Included splits": "All",
+            "KPI Summary": False,
+            "KPI short label": "",
+            "Status": "Ready",
+        }])
+
+        restored = _normalize_question_table_frame(pd.DataFrame(), original)
+
+        self.assertEqual(list(restored.columns), list(QUESTION_TABLE_COLUMNS))
+        self.assertEqual(restored.to_dict("records"), original.to_dict("records"))
 
     def test_question_table_batches_edits_until_explicit_apply(self):
         source = inspect.getsource(render_question_editor)

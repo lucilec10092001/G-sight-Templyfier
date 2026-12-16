@@ -31,6 +31,16 @@ def _question_table_frame(records):
     return pd.DataFrame(records, columns=QUESTION_TABLE_COLUMNS)
 
 
+def _normalize_question_table_frame(edited, original):
+    if len(edited) != len(original):
+        return original.copy()
+    normalized = edited.copy()
+    for column in QUESTION_TABLE_COLUMNS:
+        if column not in normalized:
+            normalized[column] = original[column].to_numpy()
+    return normalized.reindex(columns=QUESTION_TABLE_COLUMNS)
+
+
 def _clean(value):
     return " ".join(str(value or "").split())
 
@@ -321,10 +331,11 @@ def render_question_editor(frame, proposals, key, memory=None, protected_ids=(),
         "**Section header** creates a coloured Excel divider. **Item family** groups shared items "
         "such as Colour under one variable. Select several rows with Edit together to assign either value."
     )
+    original_visible = _question_table_frame(visible)
     with st.form(f"questions_table_form_{key}_{revision}_{view_key}"):
         edited = st.data_editor(
-            _question_table_frame(visible), hide_index=True, width="stretch", height=560,
-            key=f"questions_table_{key}_{revision}_{view_key}",
+            original_visible.copy(), hide_index=True, width="stretch", height=560,
+            key=f"questions_table_v2_{key}_{revision}_{view_key}",
             disabled=["G-Sight question", "Status"],
             column_order=column_sets[table_view],
             column_config={
@@ -378,11 +389,11 @@ def render_question_editor(frame, proposals, key, memory=None, protected_ids=(),
             "Apply table changes", type="primary", icon=":material/check:"
         )
 
+    edited = _normalize_question_table_frame(edited, original_visible)
     selected_ids = edited.loc[
         edited["Edit together"].astype(bool), "G-Sight question"
     ].astype(str).tolist()
     comparison_columns = [column for column in edited.columns if column != "Edit together"]
-    original_visible = _question_table_frame(visible)
     table_dirty = not edited[comparison_columns].reset_index(drop=True).equals(
         original_visible[comparison_columns].reset_index(drop=True)
     )
