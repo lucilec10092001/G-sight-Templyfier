@@ -4,7 +4,8 @@ import inspect
 import pandas as pd
 
 from question_editor import (
-    _apply_group_wide_table_edits, _apply_selected_metrics, _apply_table_metric_edit,
+    QUESTION_TABLE_COLUMNS, _apply_group_wide_table_edits, _apply_selected_metrics,
+    _apply_table_metric_edit, _question_table_frame,
     _selected_cell_changes, render_question_editor,
 )
 from .test_client_memory import row
@@ -12,6 +13,35 @@ from smart_ui import _question_output_signature
 
 
 class QuestionEditorUiTests(unittest.TestCase):
+    def test_empty_question_table_retains_columns_and_is_safe_to_select_from(self):
+        edited = _question_table_frame([])
+
+        self.assertEqual(list(edited.columns), list(QUESTION_TABLE_COLUMNS))
+        self.assertEqual(edited.shape[0], 0)
+        selected_ids = edited.loc[
+            edited["Edit together"].astype(bool), "G-Sight question"
+        ].astype(str).tolist()
+        self.assertEqual(selected_ids, [])
+
+    def test_question_table_frame_preserves_populated_row_values(self):
+        record = {
+            "Keep": True,
+            "Edit together": False,
+            "Question type": "Standard",
+            "Metrics shown in Excel": ["Mean"],
+            "G-Sight question": "Q-1",
+            "Variable / item": "Overall liking",
+            "Group": "",
+            "Section": "",
+            "Stage": "Unassigned",
+            "Included splits": "All",
+            "KPI Summary": False,
+            "KPI short label": "",
+            "Status": "Ready",
+        }
+
+        self.assertEqual(_question_table_frame([record]).to_dict("records"), [record])
+
     def test_question_table_batches_edits_until_explicit_apply(self):
         source = inspect.getsource(render_question_editor)
         self.assertIn('with st.form(f"questions_table_form_', source)

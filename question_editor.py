@@ -20,6 +20,16 @@ from templyfier.smart import (
     proposal_to_row, question_structure_summary,
 )
 
+QUESTION_TABLE_COLUMNS = (
+    "Keep", "Edit together", "Question type", "Metrics shown in Excel", "G-Sight question",
+    "Variable / item", "Group", "Section", "Stage", "Included splits", "KPI Summary",
+    "KPI short label", "Status",
+)
+
+
+def _question_table_frame(records):
+    return pd.DataFrame(records, columns=QUESTION_TABLE_COLUMNS)
+
 
 def _clean(value):
     return " ".join(str(value or "").split())
@@ -304,9 +314,7 @@ def render_question_editor(frame, proposals, key, memory=None, protected_ids=(),
             "KPI Summary", "KPI short label", "Status",
         ],
         "All columns": [
-            "Keep", "Edit together", "Question type", "Metrics shown in Excel", "G-Sight question",
-            "Variable / item", "Group", "Section",
-            "Stage", "Included splits", "KPI Summary", "KPI short label", "Status",
+            *QUESTION_TABLE_COLUMNS,
         ],
     }
     st.caption(
@@ -315,7 +323,7 @@ def render_question_editor(frame, proposals, key, memory=None, protected_ids=(),
     )
     with st.form(f"questions_table_form_{key}_{revision}_{view_key}"):
         edited = st.data_editor(
-            pd.DataFrame(visible), hide_index=True, width="stretch", height=560,
+            _question_table_frame(visible), hide_index=True, width="stretch", height=560,
             key=f"questions_table_{key}_{revision}_{view_key}",
             disabled=["G-Sight question", "Status"],
             column_order=column_sets[table_view],
@@ -374,7 +382,7 @@ def render_question_editor(frame, proposals, key, memory=None, protected_ids=(),
         edited["Edit together"].astype(bool), "G-Sight question"
     ].astype(str).tolist()
     comparison_columns = [column for column in edited.columns if column != "Edit together"]
-    original_visible = pd.DataFrame(visible)
+    original_visible = _question_table_frame(visible)
     table_dirty = not edited[comparison_columns].reset_index(drop=True).equals(
         original_visible[comparison_columns].reset_index(drop=True)
     )
