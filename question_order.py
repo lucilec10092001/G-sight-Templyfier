@@ -131,7 +131,8 @@ export default function(component) {
     list.replaceChildren();let previousSection=null, previousGroup=null;
     rows.forEach((r,index)=>{
       if(r.section!==previousSection){
-        const members=rows.filter(x=>x.section===r.section).map(x=>x.id);
+        const next = rows.findIndex((x,i)=>i>index && (x.section!==r.section));
+        const members=rows.slice(index, next === -1 ? rows.length : next).map(x=>x.id);
         const header=document.createElement('div');header.className='section';
         header.append(checkbox(`Select section ${r.sectionLabel}`,members),handle(members,`section ${r.sectionLabel}`));
         const title=document.createElement('strong');title.textContent=`${r.sectionLabel} | ${members.length} question(s)`;
@@ -139,7 +140,8 @@ export default function(component) {
         previousGroup=null;
       }
       if(r.group && r.group!==previousGroup){
-        const members=rows.filter(x=>x.group===r.group).map(x=>x.id);
+        const next = rows.findIndex((x,i)=>i>index && (x.section!==r.section || x.group!==r.group));
+        const members=rows.slice(index, next === -1 ? rows.length : next).map(x=>x.id);
         const header=document.createElement('div');header.className='group';
         header.append(checkbox(`Select group ${r.groupLabel}`,members),handle(members,`group ${r.groupLabel}`));
         const title=document.createElement('strong');title.textContent=`${r.groupLabel} | ${members.length} items`;
