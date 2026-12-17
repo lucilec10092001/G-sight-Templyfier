@@ -2938,7 +2938,7 @@ def _build_paired_toplines(
     ]
     selected_questions = _selected_question_rows(question_rows)
     output_questions = (
-        _questions_in_section_blocks(selected_questions) if include_sections else selected_questions
+        _coherent_question_structure(selected_questions) if include_sections else selected_questions
     )
     output = Workbook()
     output.remove(output.active)
@@ -4136,7 +4136,7 @@ def build_smart_toplines(
 
     selected_questions = _selected_question_rows(question_rows)
     output_questions = (
-        _questions_in_section_blocks(selected_questions) if include_sections else selected_questions
+        _coherent_question_structure(selected_questions) if include_sections else selected_questions
     )
 
     output = Workbook()
