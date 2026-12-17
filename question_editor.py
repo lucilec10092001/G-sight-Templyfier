@@ -16,7 +16,7 @@ from templyfier.editor_model import (
     reorder_rows, set_metric_selection,
 )
 from templyfier.smart import (
-    _coherent_question_structure, _metric_key, _questions_in_section_blocks,
+    _coherent_question_structure, _metric_key,
     proposal_to_row, question_structure_summary,
 )
 
@@ -191,7 +191,7 @@ def render_question_editor(frame, proposals, key, memory=None, protected_ids=(),
             for index, row in enumerate(initial_rows, 1):
                 row["Order"] = index
         initial_structure = question_structure_summary(initial_rows)
-        initial_rows = _questions_in_section_blocks(initial_rows)
+        initial_rows = _coherent_question_structure(initial_rows)
         st.session_state[model_key] = {
             "rows": initial_rows, "revision": 0, "history": [], "stage_order": list(stage_order),
             "reconciled_families": initial_structure["split_families"],
@@ -482,7 +482,7 @@ def render_question_editor(frame, proposals, key, memory=None, protected_ids=(),
                 row["Display label"] = variable
                 row["Metric label"] = ""
         structure_before = question_structure_summary(changed)
-        changed = _questions_in_section_blocks(changed)
+        changed = _coherent_question_structure(changed)
         if structure_before["split_families"]:
             model["reconciled_families"] = structure_before["split_families"]
         return changed, {row["Question ID"]: row for row in changed}
@@ -516,7 +516,7 @@ def render_question_editor(frame, proposals, key, memory=None, protected_ids=(),
 
     st.caption(
         "Edit or paste as many cells as needed, then select **Apply table changes** once. "
-        "Templyfier will regroup the item families after saving."
+        "Sections and item families follow the current question order."
     )
 
     with st.expander("Change question order - optional", expanded=False):
