@@ -1856,6 +1856,15 @@ def _analyze_question_sheet(sheet) -> tuple:
         # OVERALL / IN USE sheet, not a fragrance evaluation at DRY stage.
         source_has_stage = _normal(source_stage) not in {"", "none", "not specified", "non precise"}
         fallback_stage = (source_stage,) if source_has_stage else ()
+        # A Wet worksheet can contain questions that explicitly evaluate Neat.
+        question_text = _normal(f"{group['question_id']} {group['mapped_kpi']}")
+        if (
+            _normal(source_stage) in {"wet", "damp wet"}
+            and re.search(r"\bneat\b", question_text)
+            and not re.search(r"\b(?:wet|dry|damp)\b", question_text)
+        ):
+            fallback_stage = ()
+            explicit_stages = ("NEAT",)
         proposals.append(
             QuestionProposal(
                 keep=question_type != "Delete" and section != "USAGE & CONTEXT",
