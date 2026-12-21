@@ -24,7 +24,7 @@ export default function(component) {
     const b = document.createElement('button'); b.type='button'; b.textContent=label;
     b.onclick=action; return b;
   }
-  const save = button('Save order',()=>emit()); save.className='save-order'; save.disabled=true;
+  const save = button('Save question order',()=>emit()); save.className='save-order'; save.disabled=true;
   const reset = button('Discard moves',()=>{rows=originalRows.slice();dirty=false;selected.clear();anchor=null;draw();});
   toolbar.append(button('Select all',()=>{rows.forEach(r=>selected.add(r.id));draw();}),
     button('Clear selection',()=>{selected.clear();draw();}),
