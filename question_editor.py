@@ -1,6 +1,5 @@
 from copy import deepcopy
 import hashlib
-import re
 
 import pandas as pd
 import streamlit as st
@@ -16,7 +15,7 @@ from templyfier.editor_model import (
     reorder_rows, set_metric_selection,
 )
 from templyfier.smart import (
-    _coherent_question_structure, _metric_key,
+    _coherent_question_structure, _metric_key, _questions_in_section_blocks,
     proposal_to_row, question_structure_summary,
 )
 
@@ -172,24 +171,11 @@ def render_question_editor(frame, proposals, key, memory=None, protected_ids=(),
     """Render one calm review surface for sections, item families and questions."""
     model_key = f"question_model_{key}"
     if model_key not in st.session_state:
-        initial_rows = prepare_rows(frame.to_dict("records"), proposals, stage_order)
-        if len(stage_order) > 1:
-            normalized = [(index, re.sub(r"[\W_]+", " ", str(stage).casefold()).strip())
-                          for index, stage in enumerate(stage_order)]
-
-            def stage_rank(item):
-                text = re.sub(
-                    r"[\W_]+", " ",
-                    " ".join(str(item.get(field, "")) for field in
-                             ("Stage", "Question ID", "Display label", "Section")).casefold(),
-                ).strip()
-                matched = next((index for index, stage in normalized
-                                if stage and re.search(rf"\b{re.escape(stage)}\b", text)), len(normalized))
-                return matched, int(item.get("Order", 999999))
-
-            initial_rows = sorted(initial_rows, key=stage_rank)
-            for index, row in enumerate(initial_rows, 1):
-                row["Order"] = index
+        source_rows = frame.to_dict("records")
+        # Fresh studies start with the source order and no display sections.
+        if not protected_ids:
+            source_rows = [{**row, "Section": ""} for row in source_rows]
+        initial_rows = prepare_rows(source_rows, proposals, stage_order)
         initial_structure = question_structure_summary(initial_rows)
         initial_rows = _coherent_question_structure(initial_rows)
         st.session_state[model_key] = {
@@ -482,7 +468,16 @@ def render_question_editor(frame, proposals, key, memory=None, protected_ids=(),
                 row["Display label"] = variable
                 row["Metric label"] = ""
         structure_before = question_structure_summary(changed)
-        changed = _coherent_question_structure(changed)
+        if any(
+            before.get(field) != after.get(field)
+            for before, after in zip(rows, changed)
+            for field in ("Section", "Group ID")
+        ):
+            changed = reorder_rows(changed, [
+                row["Question ID"] for row in _questions_in_section_blocks(
+                    sorted(changed, key=lambda row: int(row["Order"]))
+                )
+            ])
         if structure_before["split_families"]:
             model["reconciled_families"] = structure_before["split_families"]
         return changed, {row["Question ID"]: row for row in changed}
@@ -516,7 +511,7 @@ def render_question_editor(frame, proposals, key, memory=None, protected_ids=(),
 
     st.caption(
         "Edit or paste as many cells as needed, then select **Apply table changes** once. "
-        "Sections and item families follow the current question order."
+        "Add section names only where you want a header. To move a section, drag its header under Change question order."
     )
 
     with st.expander("Change question order - optional", expanded=False):
@@ -572,4 +567,3 @@ def render_optional_question_tools(key, memory=None, protected_ids=(), project_k
                 "Question order saved.",
             )
     return pd.DataFrame(export_rows(model["rows"]))
-
