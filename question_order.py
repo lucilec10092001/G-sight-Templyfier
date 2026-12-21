@@ -131,12 +131,14 @@ export default function(component) {
     list.replaceChildren();let previousSection=null, previousGroup=null;
     rows.forEach((r,index)=>{
       if(r.section!==previousSection){
+        if (r.section !== '__NO_SECTION__') {
         const next = rows.findIndex((x,i)=>i>index && (x.section!==r.section));
         const members=rows.slice(index, next === -1 ? rows.length : next).map(x=>x.id);
         const header=document.createElement('div');header.className='section';
         header.append(checkbox(`Select section ${r.sectionLabel}`,members),handle(members,`section ${r.sectionLabel}`));
         const title=document.createElement('strong');title.textContent=`${r.sectionLabel} | ${members.length} question(s)`;
         header.append(title);draggable(header,members,r.id);list.append(header);
+        }
         previousGroup=null;
       }
       if(r.group && r.group!==previousGroup){
@@ -208,4 +210,3 @@ def question_order(rows, revision, key):
          'group':r.get('Group ID',''), 'groupLabel':r['Display label'],
          'type':TEXT.get(r['Type'],r['Type']), 'keep':r['Keep']}
         for r in rows]}, key=key, on_reordered_change=lambda: None)
-
