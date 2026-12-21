@@ -3140,7 +3140,7 @@ def _build_paired_toplines(
                 source_metric = _text(source_sheet.cell(source_row, layout.metric_col).value)
                 display_label = _text(config.get("Display label"))
                 metric_label = _text(config.get("Metric label"))
-                if metric_label and len(source_rows) == 1:
+                if metric_label:
                     group_identity = (_text(config.get("Group ID")) or display_label, section, display_label)
                     target.cell(output_row, 1).value = display_label if group_identity != previous_variable_label else None
                     target.cell(output_row, 2).value = (
@@ -4375,7 +4375,7 @@ def build_smart_toplines(
                     source_metric = _text(source_sheet.cell(source_row, layout.metric_col).value)
                     display_label = _text(config.get("Display label"))
                     metric_label = _text(config.get("Metric label"))
-                    if metric_label and len(source_rows) == 1:
+                    if metric_label:
                         group_identity = (_text(config.get("Group ID")) or display_label, section, display_label)
                         target.cell(output_row, 1).value = display_label if group_identity != previous_variable_label else None
                         target.cell(output_row, 2).value = grouped_metric_label(config, source_metric, len(source_rows))
