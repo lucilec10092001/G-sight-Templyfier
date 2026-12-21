@@ -251,9 +251,9 @@ def render_question_editor(frame, proposals, key, memory=None, protected_ids=(),
     )
     table_view = filter_cols[4].selectbox(
         "Table view",
-        ["Essentials (recommended)", "Study mapping", "KPI Summary", "All columns"],
+        ["Essentials (recommended)", "Sections, families & splits", "KPI Summary", "All columns"],
         key=f"question_table_view_{key}",
-        help="This changes only the columns shown. It never removes information from the output.",
+        help="Choose Sections, families & splits to edit how questions are grouped in Excel.",
     )
 
     attention_ids = set(audit["attention_ids"])
@@ -302,8 +302,9 @@ def render_question_editor(frame, proposals, key, memory=None, protected_ids=(),
             "Keep", "Edit together", "Question type", "Metrics shown in Excel", "G-Sight question",
             "Variable / item", "Group", "Section", "Stage", "Status",
         ],
-        "Study mapping": [
-            "Keep", "Edit together", "G-Sight question", "Section", "Stage", "Included splits", "Status",
+        "Sections, families & splits": [
+            "Keep", "Edit together", "Section", "Group", "G-Sight question", "Variable / item",
+            "Stage", "Included splits", "Status",
         ],
         "KPI Summary": [
             "Keep", "Edit together", "G-Sight question", "Variable / item",
@@ -372,7 +373,7 @@ def render_question_editor(frame, proposals, key, memory=None, protected_ids=(),
             },
         )
         apply_table_changes = st.form_submit_button(
-            "Apply table changes", type="primary", icon=":material/check:"
+            "Save table edits", type="primary", icon=":material/check:"
         )
 
     edited = _normalize_question_table_frame(edited, original_visible)
@@ -510,14 +511,14 @@ def render_question_editor(frame, proposals, key, memory=None, protected_ids=(),
             st.error(str(exc))
 
     st.caption(
-        "Edit or paste as many cells as needed, then select **Apply table changes** once. "
-        "Add section names only where you want a header. To move a section, drag its header under Change question order."
+        "Select **Save table edits** before generating Excel. "
+        "To print section names, turn on **Show section headers in Excel** in the study setup."
     )
 
     with st.expander("Change question order - optional", expanded=False):
         st.caption(
             "Drag a section or family header to move its visible block, "
-            "or select individual questions to move them. Changes apply only after **Save order**."
+            "or select individual questions to move them. Then select **Save question order**."
         )
         structured_rows = sorted(rows, key=lambda row: int(row["Order"]))
         order_result = question_order(structured_rows, revision, f"order_{key}")
