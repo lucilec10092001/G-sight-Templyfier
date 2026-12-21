@@ -2525,10 +2525,14 @@ def _selected_question_rows(question_rows: Sequence[dict]) -> list[dict]:
 def _questions_in_section_blocks(question_rows: Sequence[dict]) -> list[dict]:
     """Make sections and item families contiguous without mixing both concepts."""
     question_rows = _coherent_question_structure(question_rows)
-    sections: dict[str, list[dict]] = {}
+    sections: dict[tuple[str, str], list[dict]] = {}
     for row in question_rows:
-        section = _text(row.get("Section")) or "TOPLINES"
-        sections.setdefault(section, []).append(row)
+        section = _normal(row.get("Section"))
+        group = _text(row.get("Group ID"))
+        block = ("section", section) if section else (
+            ("family", group) if group else ("question", row["Question ID"])
+        )
+        sections.setdefault(block, []).append(row)
     ordered = []
     for members in sections.values():
         emitted_groups = set()
@@ -2561,7 +2565,7 @@ def _coherent_question_structure(question_rows: Sequence[dict]) -> list[dict]:
         first_seen: dict[str, int] = {}
         original_section: dict[str, str] = {}
         for index, row in members:
-            section = _text(row.get("Section")) or "TOPLINES"
+            section = _text(row.get("Section"))
             normal_section = _normal(section)
             counts[normal_section] = counts.get(normal_section, 0) + 1
             first_seen.setdefault(normal_section, index)
